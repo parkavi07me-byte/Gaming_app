@@ -1,0 +1,2461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS LEARN — Virtual Learning World</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Exo+2:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root {
+    --neon-cyan: #00f5ff;
+    --neon-purple: #bf00ff;
+    --neon-green: #39ff14;
+    --neon-orange: #ff6b00;
+    --neon-pink: #ff006e;
+    --bg-dark: #030612;
+    --bg-panel: rgba(5, 15, 40, 0.85);
+    --bg-card: rgba(0, 20, 60, 0.7);
+    --text-primary: #e8f4ff;
+    --text-muted: #7090b0;
+    --border-glow: rgba(0, 245, 255, 0.3);
+    --font-game: 'Orbitron', monospace;
+    --font-body: 'Exo 2', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg-dark);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* CUSTOM CURSOR */
+  #cursor {
+    position: fixed;
+    width: 20px; height: 20px;
+    border: 2px solid var(--neon-cyan);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: all 0.05s ease;
+    box-shadow: 0 0 10px var(--neon-cyan);
+  }
+  #cursor-dot {
+    position: fixed;
+    width: 5px; height: 5px;
+    background: var(--neon-cyan);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+  }
+
+  /* CANVAS BG */
+  #bg-canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+  }
+
+  /* NAVBAR */
+  nav {
+    position: fixed;
+    top: 0; width: 100%;
+    z-index: 1000;
+    padding: 15px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(3, 6, 18, 0.8);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border-glow);
+  }
+  .nav-logo {
+    font-family: var(--font-game);
+    font-size: 1.4rem;
+    font-weight: 900;
+    background: linear-gradient(90deg, var(--neon-cyan), var(--neon-purple));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: 3px;
+  }
+  .nav-links { display: flex; gap: 30px; list-style: none; }
+  .nav-links a {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-family: var(--font-game);
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    transition: color 0.3s;
+    text-transform: uppercase;
+  }
+  .nav-links a:hover { color: var(--neon-cyan); text-shadow: 0 0 10px var(--neon-cyan); }
+  .nav-btns { display: flex; gap: 12px; align-items: center; }
+  .xp-bar {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(0,245,255,0.1);
+    border: 1px solid var(--border-glow);
+    border-radius: 20px;
+    padding: 5px 15px;
+    font-family: var(--font-game);
+    font-size: 0.65rem;
+    color: var(--neon-cyan);
+  }
+  .xp-bar span { color: #fff; font-weight: 700; }
+
+  /* BUTTONS */
+  .btn-primary {
+    font-family: var(--font-game);
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    padding: 10px 24px;
+    background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
+    border: none;
+    border-radius: 4px;
+    color: #000;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s;
+    text-transform: uppercase;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-primary::before {
+    content: '';
+    position: absolute;
+    top: -50%; left: -50%;
+    width: 200%; height: 200%;
+    background: rgba(255,255,255,0.1);
+    transform: rotate(45deg) translateX(-100%);
+    transition: transform 0.4s;
+  }
+  .btn-primary:hover::before { transform: rotate(45deg) translateX(100%); }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 5px 25px rgba(0,245,255,0.4); }
+
+  .btn-outline {
+    font-family: var(--font-game);
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    padding: 10px 24px;
+    background: transparent;
+    border: 1px solid var(--neon-cyan);
+    border-radius: 4px;
+    color: var(--neon-cyan);
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s;
+    text-transform: uppercase;
+  }
+  .btn-outline:hover {
+    background: rgba(0,245,255,0.1);
+    box-shadow: 0 0 20px rgba(0,245,255,0.3);
+  }
+
+  /* PAGES */
+  .page { display: none; position: relative; z-index: 10; min-height: 100vh; }
+  .page.active { display: block; }
+
+  /* ===== HOME PAGE ===== */
+  #home { padding-top: 80px; }
+
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 80px;
+    position: relative;
+  }
+  .hero-content { max-width: 600px; z-index: 2; }
+  .hero-badge {
+    display: inline-block;
+    font-family: var(--font-game);
+    font-size: 0.6rem;
+    letter-spacing: 4px;
+    color: var(--neon-green);
+    border: 1px solid var(--neon-green);
+    padding: 6px 16px;
+    border-radius: 20px;
+    margin-bottom: 20px;
+    animation: pulse-glow-green 2s infinite;
+  }
+  @keyframes pulse-glow-green {
+    0%,100% { box-shadow: 0 0 5px var(--neon-green); }
+    50% { box-shadow: 0 0 20px var(--neon-green), 0 0 40px rgba(57,255,20,0.3); }
+  }
+
+  .hero h1 {
+    font-family: var(--font-game);
+    font-size: 4rem;
+    font-weight: 900;
+    line-height: 1.1;
+    margin-bottom: 20px;
+  }
+  .hero h1 .line1 { color: #fff; }
+  .hero h1 .line2 {
+    background: linear-gradient(90deg, var(--neon-cyan), var(--neon-purple), var(--neon-pink));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: gradient-shift 3s ease infinite;
+    background-size: 200%;
+  }
+  @keyframes gradient-shift {
+    0% { background-position: 0%; }
+    50% { background-position: 100%; }
+    100% { background-position: 0%; }
+  }
+
+  .hero p {
+    font-size: 1rem;
+    color: var(--text-muted);
+    line-height: 1.7;
+    margin-bottom: 35px;
+    font-weight: 300;
+  }
+  .hero-btns { display: flex; gap: 15px; flex-wrap: wrap; }
+
+  .hero-stats {
+    display: flex;
+    gap: 40px;
+    margin-top: 50px;
+    padding-top: 30px;
+    border-top: 1px solid var(--border-glow);
+  }
+  .hero-stat { text-align: center; }
+  .hero-stat .num {
+    font-family: var(--font-game);
+    font-size: 1.8rem;
+    font-weight: 900;
+    color: var(--neon-cyan);
+  }
+  .hero-stat .label {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  /* 3D HERO CANVAS */
+  #hero-canvas {
+    width: 550px;
+    height: 550px;
+    position: relative;
+    z-index: 2;
+  }
+
+  /* ZONES SECTION */
+  .zones-section { padding: 100px 80px; }
+  .section-header { text-align: center; margin-bottom: 60px; }
+  .section-header h2 {
+    font-family: var(--font-game);
+    font-size: 2.5rem;
+    font-weight: 900;
+    margin-bottom: 10px;
+  }
+  .section-header p { color: var(--text-muted); font-size: 0.95rem; }
+  .section-tag {
+    font-family: var(--font-game);
+    font-size: 0.6rem;
+    letter-spacing: 4px;
+    color: var(--neon-purple);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    display: block;
+  }
+
+  .zones-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 25px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .zone-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-glow);
+    border-radius: 16px;
+    padding: 35px;
+    cursor: pointer;
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    position: relative;
+    overflow: hidden;
+    backdrop-filter: blur(10px);
+  }
+  .zone-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 3px;
+    background: var(--zone-color);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.4s;
+  }
+  .zone-card:hover::before { transform: scaleX(1); }
+  .zone-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 50%, var(--zone-glow), transparent 70%);
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .zone-card:hover::after { opacity: 0.1; }
+  .zone-card:hover {
+    transform: translateY(-8px) scale(1.02);
+    border-color: var(--zone-color);
+    box-shadow: 0 20px 60px var(--zone-glow);
+  }
+
+  .zone-card[data-zone="brain"] { --zone-color: var(--neon-purple); --zone-glow: rgba(191,0,255,0.4); }
+  .zone-card[data-zone="code"] { --zone-color: var(--neon-cyan); --zone-glow: rgba(0,245,255,0.4); }
+  .zone-card[data-zone="space"] { --zone-color: var(--neon-orange); --zone-glow: rgba(255,107,0,0.4); }
+  .zone-card[data-zone="finance"] { --zone-color: var(--neon-green); --zone-glow: rgba(57,255,20,0.4); }
+
+  .zone-icon {
+    font-size: 3rem;
+    margin-bottom: 15px;
+    display: block;
+    filter: drop-shadow(0 0 15px var(--zone-color));
+  }
+  .zone-name {
+    font-family: var(--font-game);
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--zone-color);
+    margin-bottom: 8px;
+    letter-spacing: 2px;
+  }
+  .zone-desc { color: var(--text-muted); font-size: 0.85rem; line-height: 1.6; margin-bottom: 20px; }
+  .zone-meta {
+    display: flex; align-items: center; justify-content: space-between;
+    font-family: var(--font-game);
+    font-size: 0.6rem;
+    letter-spacing: 1px;
+  }
+  .zone-difficulty {
+    padding: 4px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--zone-color);
+    color: var(--zone-color);
+  }
+  .zone-xp { color: var(--neon-green); }
+
+  /* LEADERBOARD SECTION */
+  .leaderboard-section {
+    padding: 80px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    align-items: start;
+  }
+
+  .lb-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-glow);
+    border-radius: 16px;
+    padding: 30px;
+    backdrop-filter: blur(10px);
+  }
+  .lb-title {
+    font-family: var(--font-game);
+    font-size: 1rem;
+    letter-spacing: 3px;
+    margin-bottom: 25px;
+    color: var(--neon-cyan);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .lb-entry {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 12px 15px;
+    border-radius: 8px;
+    margin-bottom: 8px;
+    transition: background 0.2s;
+    cursor: pointer;
+  }
+  .lb-entry:hover { background: rgba(0,245,255,0.05); }
+  .lb-entry.top1 { background: rgba(255,215,0,0.08); border: 1px solid rgba(255,215,0,0.3); }
+  .lb-rank {
+    font-family: var(--font-game);
+    font-size: 0.8rem;
+    font-weight: 700;
+    width: 30px;
+    text-align: center;
+  }
+  .lb-entry.top1 .lb-rank { color: gold; }
+  .lb-avatar {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem;
+    border: 2px solid var(--border-glow);
+  }
+  .lb-info { flex: 1; }
+  .lb-name { font-size: 0.85rem; font-weight: 600; }
+  .lb-zone { font-size: 0.7rem; color: var(--text-muted); }
+  .lb-xp {
+    font-family: var(--font-game);
+    font-size: 0.75rem;
+    color: var(--neon-green);
+    font-weight: 700;
+  }
+
+  /* DAILY CHALLENGES */
+  .challenge-card {
+    background: linear-gradient(135deg, rgba(191,0,255,0.1), rgba(0,245,255,0.05));
+    border: 1px solid rgba(191,0,255,0.4);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 15px;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+  }
+  .challenge-card:hover { transform: translateX(5px); border-color: var(--neon-purple); }
+  .challenge-badge {
+    position: absolute;
+    top: -8px; right: 15px;
+    background: var(--neon-orange);
+    color: #000;
+    font-family: var(--font-game);
+    font-size: 0.55rem;
+    padding: 3px 10px;
+    border-radius: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+  .challenge-title { font-size: 0.9rem; font-weight: 600; margin-bottom: 5px; }
+  .challenge-meta { font-size: 0.75rem; color: var(--text-muted); display: flex; gap: 15px; }
+  .challenge-reward { color: var(--neon-green); font-family: var(--font-game); font-size: 0.7rem; }
+
+  /* ===== GAME ZONE PAGE ===== */
+  #gamezone { padding-top: 80px; min-height: 100vh; }
+
+  .zone-header {
+    padding: 60px 80px 40px;
+    border-bottom: 1px solid var(--border-glow);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .zone-title-area h1 {
+    font-family: var(--font-game);
+    font-size: 2.5rem;
+    font-weight: 900;
+  }
+  .zone-title-area p { color: var(--text-muted); margin-top: 8px; }
+
+  .player-hud {
+    display: flex; gap: 20px; align-items: center;
+  }
+  .hud-item {
+    text-align: center;
+    background: var(--bg-card);
+    border: 1px solid var(--border-glow);
+    border-radius: 10px;
+    padding: 12px 20px;
+  }
+  .hud-val {
+    font-family: var(--font-game);
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: var(--neon-cyan);
+  }
+  .hud-label { font-size: 0.65rem; color: var(--text-muted); letter-spacing: 2px; text-transform: uppercase; }
+
+  .game-area { padding: 50px 80px; }
+
+  .games-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-bottom: 50px;
+  }
+  .game-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-glow);
+    border-radius: 12px;
+    padding: 25px;
+    cursor: pointer;
+    transition: all 0.35s;
+    position: relative;
+    overflow: hidden;
+  }
+  .game-card:hover {
+    transform: translateY(-6px);
+    border-color: var(--neon-cyan);
+    box-shadow: 0 15px 40px rgba(0,245,255,0.2);
+  }
+  .game-thumb {
+    width: 100%;
+    height: 130px;
+    background: linear-gradient(135deg, rgba(0,245,255,0.1), rgba(191,0,255,0.1));
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3rem;
+    margin-bottom: 15px;
+    border: 1px solid var(--border-glow);
+    position: relative;
+    overflow: hidden;
+  }
+  .game-thumb::after {
+    content: 'PLAY';
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-game);
+    font-size: 1rem;
+    letter-spacing: 4px;
+    background: rgba(0,0,0,0.7);
+    opacity: 0;
+    transition: opacity 0.3s;
+    color: var(--neon-cyan);
+  }
+  .game-card:hover .game-thumb::after { opacity: 1; }
+  .game-title { font-family: var(--font-game); font-size: 0.85rem; letter-spacing: 2px; margin-bottom: 6px; }
+  .game-desc { font-size: 0.75rem; color: var(--text-muted); line-height: 1.5; margin-bottom: 15px; }
+  .game-tags { display: flex; gap: 8px; flex-wrap: wrap; }
+  .game-tag {
+    font-size: 0.65rem;
+    padding: 3px 10px;
+    border-radius: 20px;
+    background: rgba(0,245,255,0.1);
+    border: 1px solid rgba(0,245,255,0.3);
+    color: var(--neon-cyan);
+  }
+  .game-locked {
+    position: absolute;
+    inset: 0;
+    background: rgba(3,6,18,0.8);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 10px;
+    border-radius: 12px;
+    backdrop-filter: blur(4px);
+  }
+  .game-locked span { font-size: 2rem; }
+  .game-locked p { font-family: var(--font-game); font-size: 0.7rem; color: var(--text-muted); letter-spacing: 2px; }
+
+  /* ===== MINI GAME ===== */
+  #minigame {
+    padding-top: 80px;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .game-container {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-glow);
+    border-radius: 20px;
+    padding: 40px;
+    width: 800px;
+    max-width: 95vw;
+    backdrop-filter: blur(20px);
+    box-shadow: 0 0 80px rgba(0,245,255,0.1);
+    position: relative;
+  }
+  .game-topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border-glow);
+  }
+  .game-info-title {
+    font-family: var(--font-game);
+    font-size: 1.1rem;
+    letter-spacing: 3px;
+  }
+  .game-score-row {
+    display: flex; gap: 20px; align-items: center;
+  }
+  .score-chip {
+    background: rgba(0,245,255,0.1);
+    border: 1px solid rgba(0,245,255,0.3);
+    border-radius: 20px;
+    padding: 6px 16px;
+    font-family: var(--font-game);
+    font-size: 0.7rem;
+    color: var(--neon-cyan);
+  }
+
+  /* TIMER */
+  .timer-ring {
+    width: 60px; height: 60px;
+    position: relative;
+  }
+  .timer-ring svg { transform: rotate(-90deg); }
+  .timer-ring circle { fill: none; stroke-width: 4; }
+  .timer-ring .bg { stroke: rgba(0,245,255,0.2); }
+  .timer-ring .fg { stroke: var(--neon-cyan); stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+  .timer-num {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-game);
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--neon-cyan);
+  }
+
+  /* QUESTION AREA */
+  .question-area { margin-bottom: 30px; }
+  .question-num {
+    font-family: var(--font-game);
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    letter-spacing: 3px;
+    margin-bottom: 15px;
+    text-transform: uppercase;
+  }
+  .question-progress {
+    width: 100%;
+    height: 4px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 2px;
+    margin-bottom: 25px;
+    overflow: hidden;
+  }
+  .question-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--neon-cyan), var(--neon-purple));
+    border-radius: 2px;
+    transition: width 0.5s ease;
+  }
+
+  .question-text {
+    font-size: 1.3rem;
+    font-weight: 600;
+    line-height: 1.5;
+    margin-bottom: 30px;
+    color: #fff;
+  }
+  .question-code {
+    background: rgba(0,0,0,0.5);
+    border: 1px solid rgba(0,245,255,0.2);
+    border-radius: 8px;
+    padding: 20px;
+    font-family: 'Courier New', monospace;
+    font-size: 0.9rem;
+    color: var(--neon-cyan);
+    margin-bottom: 25px;
+    line-height: 1.7;
+    white-space: pre;
+  }
+
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+  }
+  .option-btn {
+    background: rgba(0,20,60,0.6);
+    border: 1px solid rgba(0,245,255,0.2);
+    border-radius: 10px;
+    padding: 18px 20px;
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.25s;
+    text-align: left;
+    position: relative;
+    overflow: hidden;
+  }
+  .option-btn::before {
+    content: attr(data-label);
+    position: absolute;
+    right: 15px; top: 50%;
+    transform: translateY(-50%);
+    font-family: var(--font-game);
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    letter-spacing: 1px;
+  }
+  .option-btn:hover {
+    border-color: var(--neon-cyan);
+    background: rgba(0,245,255,0.08);
+    transform: translateX(4px);
+    box-shadow: -4px 0 0 var(--neon-cyan);
+  }
+  .option-btn.correct {
+    border-color: var(--neon-green);
+    background: rgba(57,255,20,0.12);
+    box-shadow: 0 0 20px rgba(57,255,20,0.3);
+  }
+  .option-btn.wrong {
+    border-color: var(--neon-pink);
+    background: rgba(255,0,110,0.12);
+    box-shadow: 0 0 20px rgba(255,0,110,0.3);
+  }
+  .option-btn:disabled { cursor: not-allowed; }
+
+  /* FEEDBACK */
+  .feedback-box {
+    background: rgba(0,20,60,0.8);
+    border-radius: 12px;
+    padding: 20px 25px;
+    margin-top: 20px;
+    display: none;
+    animation: slideUp 0.3s ease;
+    border-left: 3px solid var(--neon-green);
+  }
+  .feedback-box.wrong-fb { border-left-color: var(--neon-pink); }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .feedback-box h4 { font-family: var(--font-game); font-size: 0.75rem; letter-spacing: 2px; margin-bottom: 8px; }
+  .feedback-box p { font-size: 0.85rem; color: var(--text-muted); line-height: 1.6; }
+
+  .game-nav-btns { display: flex; justify-content: space-between; margin-top: 25px; }
+
+  /* RESULT SCREEN */
+  .result-screen {
+    display: none;
+    text-align: center;
+    padding: 20px 0;
+    animation: fadeIn 0.5s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .result-icon { font-size: 5rem; margin-bottom: 20px; }
+  .result-title {
+    font-family: var(--font-game);
+    font-size: 2rem;
+    font-weight: 900;
+    margin-bottom: 10px;
+    background: linear-gradient(90deg, var(--neon-cyan), var(--neon-green));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .result-subtitle { color: var(--text-muted); margin-bottom: 35px; }
+  .result-stats {
+    display: flex;
+    justify-content: center;
+    gap: 40px;
+    margin-bottom: 35px;
+  }
+  .result-stat .val {
+    font-family: var(--font-game);
+    font-size: 2rem;
+    font-weight: 900;
+  }
+  .result-stat .key { font-size: 0.7rem; color: var(--text-muted); letter-spacing: 2px; text-transform: uppercase; }
+
+  .xp-reward {
+    display: inline-block;
+    background: linear-gradient(135deg, rgba(57,255,20,0.2), rgba(0,245,255,0.1));
+    border: 1px solid var(--neon-green);
+    border-radius: 12px;
+    padding: 15px 40px;
+    margin-bottom: 30px;
+    font-family: var(--font-game);
+  }
+  .xp-reward .xp-num { font-size: 2rem; color: var(--neon-green); font-weight: 900; }
+  .xp-reward .xp-text { font-size: 0.7rem; color: var(--text-muted); letter-spacing: 3px; }
+
+  .badges-row { display: flex; justify-content: center; gap: 15px; margin-bottom: 30px; }
+  .badge-item {
+    width: 60px; height: 60px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.8rem;
+    border: 2px solid var(--neon-cyan);
+    box-shadow: 0 0 20px rgba(0,245,255,0.3);
+    animation: badge-pop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    transform: scale(0);
+  }
+  .badge-item:nth-child(1) { animation-delay: 0.1s; }
+  .badge-item:nth-child(2) { animation-delay: 0.2s; }
+  .badge-item:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes badge-pop {
+    from { transform: scale(0) rotate(-30deg); }
+    to { transform: scale(1) rotate(0deg); }
+  }
+
+  /* ===== PROFILE PAGE ===== */
+  #profile { padding-top: 80px; }
+  .profile-layout {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 30px;
+    padding: 50px 80px;
+  }
+  .profile-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-glow);
+    border-radius: 16px;
+    padding: 30px;
+    backdrop-filter: blur(10px);
+    position: sticky;
+    top: 100px;
+    height: fit-content;
+  }
+  .avatar-wrapper {
+    width: 100px; height: 100px;
+    margin: 0 auto 20px;
+    position: relative;
+  }
+  .avatar-main {
+    width: 100%; height: 100%;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--neon-purple), var(--neon-cyan));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 3rem;
+    border: 3px solid var(--neon-cyan);
+    box-shadow: 0 0 30px rgba(0,245,255,0.4);
+  }
+  .avatar-level {
+    position: absolute;
+    bottom: 0; right: 0;
+    background: var(--neon-green);
+    color: #000;
+    font-family: var(--font-game);
+    font-size: 0.65rem;
+    font-weight: 700;
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid var(--bg-dark);
+  }
+  .profile-name {
+    font-family: var(--font-game);
+    font-size: 1.1rem;
+    text-align: center;
+    margin-bottom: 5px;
+    color: var(--neon-cyan);
+  }
+  .profile-title {
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    letter-spacing: 2px;
+    margin-bottom: 25px;
+  }
+
+  .xp-progress-section { margin-bottom: 25px; }
+  .xp-header {
+    display: flex; justify-content: space-between;
+    font-family: var(--font-game);
+    font-size: 0.65rem;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    letter-spacing: 2px;
+  }
+  .xp-bar-track {
+    height: 8px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .xp-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--neon-cyan), var(--neon-purple));
+    border-radius: 4px;
+    transition: width 1s ease;
+    box-shadow: 0 0 10px rgba(0,245,255,0.5);
+  }
+
+  .profile-stats-mini {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 25px;
+  }
+  .mini-stat {
+    background: rgba(0,0,0,0.3);
+    border-radius: 8px;
+    padding: 12px;
+    text-align: center;
+    border: 1px solid rgba(255,255,255,0.05);
+  }
+  .mini-stat .v { font-family: var(--font-game); font-size: 1.1rem; color: var(--neon-cyan); }
+  .mini-stat .k { font-size: 0.65rem; color: var(--text-muted); }
+
+  .badges-collection h4 {
+    font-family: var(--font-game);
+    font-size: 0.7rem;
+    letter-spacing: 3px;
+    color: var(--text-muted);
+    margin-bottom: 15px;
+    text-transform: uppercase;
+  }
+  .badges-row-mini { display: flex; flex-wrap: wrap; gap: 8px; }
+  .badge-mini {
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    background: rgba(0,245,255,0.1);
+    border: 1px solid rgba(0,245,255,0.3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem;
+    transition: all 0.3s;
+    cursor: pointer;
+  }
+  .badge-mini:hover { transform: scale(1.2) rotate(10deg); box-shadow: 0 0 15px rgba(0,245,255,0.4); }
+  .badge-mini.locked { opacity: 0.3; filter: grayscale(1); }
+
+  /* PROFILE MAIN */
+  .profile-main > * { margin-bottom: 25px; }
+
+  .progress-section {
+    background: var(--bg-card);
+    border: 1px solid var(--border-glow);
+    border-radius: 16px;
+    padding: 30px;
+  }
+  .ps-title {
+    font-family: var(--font-game);
+    font-size: 0.85rem;
+    letter-spacing: 3px;
+    margin-bottom: 25px;
+    color: var(--neon-cyan);
+    text-transform: uppercase;
+  }
+
+  .zone-progress-item { margin-bottom: 20px; }
+  .zp-header { display: flex; justify-content: space-between; margin-bottom: 8px; }
+  .zp-name { font-size: 0.85rem; font-weight: 600; }
+  .zp-pct { font-family: var(--font-game); font-size: 0.75rem; color: var(--neon-cyan); }
+  .zp-track {
+    height: 6px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .zp-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  }
+
+  /* ACTIVITY LOG */
+  .activity-item {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .activity-icon {
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem;
+    background: rgba(0,245,255,0.1);
+    border: 1px solid rgba(0,245,255,0.2);
+    flex-shrink: 0;
+  }
+  .activity-info { flex: 1; }
+  .activity-title { font-size: 0.85rem; font-weight: 500; }
+  .activity-time { font-size: 0.7rem; color: var(--text-muted); }
+  .activity-xp { font-family: var(--font-game); font-size: 0.75rem; color: var(--neon-green); }
+
+  /* ===== AUTH MODAL ===== */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(3,6,18,0.9);
+    z-index: 2000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(10px);
+  }
+  .modal-overlay.show { display: flex; animation: fadeIn 0.3s ease; }
+
+  .auth-modal {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-glow);
+    border-radius: 20px;
+    padding: 50px;
+    width: 460px;
+    max-width: 95vw;
+    box-shadow: 0 0 80px rgba(0,245,255,0.15);
+    position: relative;
+  }
+  .modal-close {
+    position: absolute;
+    top: 20px; right: 20px;
+    background: none;
+    border: 1px solid rgba(255,255,255,0.2);
+    color: var(--text-muted);
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 1rem;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+  .modal-close:hover { border-color: var(--neon-pink); color: var(--neon-pink); }
+
+  .auth-title {
+    font-family: var(--font-game);
+    font-size: 1.5rem;
+    font-weight: 900;
+    text-align: center;
+    margin-bottom: 8px;
+  }
+  .auth-subtitle { text-align: center; color: var(--text-muted); font-size: 0.85rem; margin-bottom: 35px; }
+
+  .auth-tabs { display: flex; margin-bottom: 30px; border-bottom: 1px solid var(--border-glow); }
+  .auth-tab {
+    flex: 1; padding: 12px;
+    background: none; border: none; color: var(--text-muted);
+    font-family: var(--font-game);
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.3s;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+  }
+  .auth-tab.active { color: var(--neon-cyan); border-bottom-color: var(--neon-cyan); }
+
+  .form-group { margin-bottom: 20px; }
+  .form-group label {
+    display: block;
+    font-family: var(--font-game);
+    font-size: 0.65rem;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+  .form-group input {
+    width: 100%;
+    background: rgba(0,0,0,0.4);
+    border: 1px solid var(--border-glow);
+    border-radius: 8px;
+    padding: 13px 18px;
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+    outline: none;
+    transition: all 0.3s;
+  }
+  .form-group input:focus {
+    border-color: var(--neon-cyan);
+    box-shadow: 0 0 0 3px rgba(0,245,255,0.1);
+  }
+  .form-group input::placeholder { color: rgba(255,255,255,0.2); }
+
+  .avatar-picker { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
+  .av-opt {
+    width: 50px; height: 50px;
+    border-radius: 50%;
+    font-size: 1.5rem;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(0,20,60,0.6);
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  .av-opt:hover { border-color: var(--neon-cyan); transform: scale(1.1); }
+  .av-opt.selected { border-color: var(--neon-cyan); box-shadow: 0 0 15px rgba(0,245,255,0.4); }
+
+  .auth-submit {
+    width: 100%;
+    margin-top: 10px;
+  }
+
+  /* ===== AI CHATBOT ===== */
+  .chatbot-btn {
+    position: fixed;
+    bottom: 30px; right: 30px;
+    width: 60px; height: 60px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--neon-purple), var(--neon-cyan));
+    border: none;
+    cursor: pointer;
+    font-size: 1.5rem;
+    display: flex; align-items: center; justify-content: center;
+    z-index: 1500;
+    box-shadow: 0 5px 30px rgba(0,245,255,0.4);
+    animation: float 3s ease-in-out infinite;
+    transition: transform 0.3s;
+  }
+  .chatbot-btn:hover { transform: scale(1.1); }
+  @keyframes float {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+  .chatbot-panel {
+    position: fixed;
+    bottom: 100px; right: 30px;
+    width: 360px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-glow);
+    border-radius: 16px;
+    z-index: 1400;
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    animation: slideUp 0.3s ease;
+    backdrop-filter: blur(20px);
+    max-height: 500px;
+  }
+  .chatbot-panel.show { display: flex; }
+  .chat-header {
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--border-glow);
+    display: flex; align-items: center; gap: 12px;
+  }
+  .chat-avatar {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--neon-purple), var(--neon-cyan));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.1rem;
+  }
+  .chat-ai-name {
+    font-family: var(--font-game);
+    font-size: 0.8rem;
+    letter-spacing: 2px;
+    color: var(--neon-cyan);
+  }
+  .chat-status { font-size: 0.7rem; color: var(--neon-green); }
+  .chat-msgs {
+    flex: 1;
+    overflow-y: auto;
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-height: 300px;
+  }
+  .chat-msgs::-webkit-scrollbar { width: 4px; }
+  .chat-msgs::-webkit-scrollbar-track { background: transparent; }
+  .chat-msgs::-webkit-scrollbar-thumb { background: var(--border-glow); border-radius: 2px; }
+  .chat-msg { max-width: 85%; }
+  .chat-msg.ai { align-self: flex-start; }
+  .chat-msg.user { align-self: flex-end; }
+  .chat-bubble {
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 0.82rem;
+    line-height: 1.5;
+  }
+  .chat-msg.ai .chat-bubble {
+    background: rgba(0,245,255,0.1);
+    border: 1px solid rgba(0,245,255,0.2);
+    border-bottom-left-radius: 4px;
+    color: var(--text-primary);
+  }
+  .chat-msg.user .chat-bubble {
+    background: linear-gradient(135deg, rgba(191,0,255,0.3), rgba(0,245,255,0.2));
+    border: 1px solid rgba(191,0,255,0.3);
+    border-bottom-right-radius: 4px;
+    color: #fff;
+  }
+  .chat-input-row {
+    padding: 12px;
+    border-top: 1px solid var(--border-glow);
+    display: flex; gap: 8px;
+  }
+  .chat-input {
+    flex: 1;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border-glow);
+    border-radius: 20px;
+    padding: 8px 16px;
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 0.82rem;
+    outline: none;
+  }
+  .chat-input:focus { border-color: var(--neon-cyan); }
+  .chat-send {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
+    border: none;
+    cursor: pointer;
+    font-size: 1rem;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.2s;
+  }
+  .chat-send:hover { transform: scale(1.1); }
+
+  /* PARTICLES */
+  .particle {
+    position: fixed;
+    pointer-events: none;
+    border-radius: 50%;
+    animation: particle-float linear infinite;
+    z-index: 1;
+  }
+  @keyframes particle-float {
+    0% { transform: translateY(100vh) scale(0); opacity: 0; }
+    10% { opacity: 1; }
+    90% { opacity: 0.3; }
+    100% { transform: translateY(-100px) scale(1); opacity: 0; }
+  }
+
+  /* TOAST NOTIFICATIONS */
+  .toast-container {
+    position: fixed;
+    top: 90px; right: 20px;
+    z-index: 3000;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .toast {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-glow);
+    border-radius: 10px;
+    padding: 14px 20px;
+    display: flex; align-items: center; gap: 12px;
+    min-width: 280px;
+    animation: toast-in 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    backdrop-filter: blur(15px);
+  }
+  @keyframes toast-in {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+  .toast-icon { font-size: 1.3rem; }
+  .toast-msg { flex: 1; }
+  .toast-title { font-family: var(--font-game); font-size: 0.7rem; letter-spacing: 1px; margin-bottom: 2px; }
+  .toast-body { font-size: 0.75rem; color: var(--text-muted); }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    .hero { flex-direction: column; padding: 100px 30px 50px; text-align: center; }
+    .hero h1 { font-size: 2.5rem; }
+    #hero-canvas { width: 300px; height: 300px; }
+    .zones-grid { grid-template-columns: 1fr; }
+    .zones-section { padding: 60px 30px; }
+    .leaderboard-section { grid-template-columns: 1fr; padding: 40px 30px; }
+    .zone-header { flex-direction: column; gap: 20px; padding: 40px 30px 30px; }
+    .game-area { padding: 30px; }
+    .games-grid { grid-template-columns: 1fr; }
+    .profile-layout { grid-template-columns: 1fr; padding: 30px; }
+    nav { padding: 15px 20px; }
+    .nav-links { display: none; }
+    .hero-btns { justify-content: center; }
+    .hero-stats { justify-content: center; }
+    .options-grid { grid-template-columns: 1fr; }
+    .game-container { padding: 25px; }
+    .auth-modal { padding: 30px; }
+  }
+
+  /* GLOW EFFECTS */
+  .glow-cyan { box-shadow: 0 0 20px rgba(0,245,255,0.4); }
+  .text-glow-cyan { text-shadow: 0 0 15px rgba(0,245,255,0.5); }
+
+  /* SCANLINE EFFECT */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.03) 2px,
+      rgba(0,0,0,0.03) 4px
+    );
+    pointer-events: none;
+    z-index: 9998;
+  }
+
+  /* ZONE SELECTOR */
+  .zone-selector {
+    display: flex;
+    gap: 10px;
+    padding: 20px 80px;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--border-glow);
+  }
+  .zone-tab {
+    flex-shrink: 0;
+    padding: 10px 20px;
+    border-radius: 30px;
+    border: 1px solid var(--border-glow);
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--font-game);
+    font-size: 0.65rem;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.3s;
+    text-transform: uppercase;
+  }
+  .zone-tab.active {
+    background: var(--neon-cyan);
+    color: #000;
+    border-color: var(--neon-cyan);
+    font-weight: 700;
+    box-shadow: 0 0 20px rgba(0,245,255,0.4);
+  }
+  .zone-tab:hover:not(.active) { border-color: var(--neon-cyan); color: var(--neon-cyan); }
+
+  /* LOADING SCREEN */
+  #loader {
+    position: fixed;
+    inset: 0;
+    background: var(--bg-dark);
+    z-index: 9997;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 30px;
+    transition: opacity 0.5s, visibility 0.5s;
+  }
+  #loader.hide { opacity: 0; visibility: hidden; }
+  .loader-logo {
+    font-family: var(--font-game);
+    font-size: 3rem;
+    font-weight: 900;
+    background: linear-gradient(90deg, var(--neon-cyan), var(--neon-purple));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: pulse-loader 1s ease infinite;
+  }
+  @keyframes pulse-loader { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+  .loader-bar {
+    width: 300px; height: 4px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .loader-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--neon-cyan), var(--neon-purple));
+    border-radius: 2px;
+    animation: loader-progress 2s ease forwards;
+  }
+  @keyframes loader-progress { from { width: 0; } to { width: 100%; } }
+  .loader-text {
+    font-family: var(--font-game);
+    font-size: 0.65rem;
+    letter-spacing: 4px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+</style>
+</head>
+<body>
+
+<!-- LOADING SCREEN -->
+<div id="loader">
+  <div class="loader-logo">NEXUS LEARN</div>
+  <div class="loader-bar"><div class="loader-fill"></div></div>
+  <div class="loader-text">Initializing Virtual World...</div>
+</div>
+
+<!-- CURSOR -->
+<div id="cursor"></div>
+<div id="cursor-dot"></div>
+
+<!-- BG CANVAS -->
+<canvas id="bg-canvas"></canvas>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toasts"></div>
+
+<!-- NAVBAR -->
+<nav>
+  <div class="nav-logo">⚡ NEXUS</div>
+  <ul class="nav-links">
+    <li><a href="#" onclick="showPage('home')">HOME</a></li>
+    <li><a href="#" onclick="showPage('gamezone')">ZONES</a></li>
+    <li><a href="#" onclick="showPage('minigame')">PLAY</a></li>
+    <li><a href="#" onclick="showPage('profile')">PROFILE</a></li>
+  </ul>
+  <div class="nav-btns">
+    <div class="xp-bar">⚡ XP: <span id="nav-xp">0</span></div>
+    <button class="btn-outline" onclick="openAuth('login')">LOGIN</button>
+    <button class="btn-primary" onclick="openAuth('signup')">JOIN FREE</button>
+  </div>
+</nav>
+
+<!-- ===== HOME PAGE ===== -->
+<div id="home" class="page active">
+  <section class="hero">
+    <div class="hero-content">
+      <div class="hero-badge">🌍 VIRTUAL LEARNING WORLD</div>
+      <h1>
+        <div class="line1">LEARN LIKE</div>
+        <div class="line2">YOU PLAY</div>
+      </h1>
+      <p>Enter the most immersive learning experience ever built. Explore 3D worlds, conquer mini-games, earn XP, and unlock your potential. School was never this addictive.</p>
+      <div class="hero-btns">
+        <button class="btn-primary" onclick="showPage('gamezone')">🚀 ENTER WORLD</button>
+        <button class="btn-outline" onclick="showPage('minigame')">🎮 PLAY DEMO</button>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <div class="num">50K+</div>
+          <div class="label">PLAYERS</div>
+        </div>
+        <div class="hero-stat">
+          <div class="num">200+</div>
+          <div class="label">MISSIONS</div>
+        </div>
+        <div class="hero-stat">
+          <div class="num">4</div>
+          <div class="label">WORLDS</div>
+        </div>
+      </div>
+    </div>
+    <canvas id="hero-canvas"></canvas>
+  </section>
+
+  <!-- ZONES -->
+  <section class="zones-section">
+    <div class="section-header">
+      <span class="section-tag">EXPLORE</span>
+      <h2>CHOOSE YOUR <span style="color:var(--neon-cyan)">ZONE</span></h2>
+      <p>Each zone is a unique world with its own challenges, characters, and lessons.</p>
+    </div>
+    <div class="zones-grid">
+      <div class="zone-card" data-zone="brain" onclick="enterZone('brain')">
+        <span class="zone-icon">🧠</span>
+        <div class="zone-name">BRAIN CITY</div>
+        <div class="zone-desc">Master logic puzzles, pattern recognition, and critical thinking challenges. Train your brain like an athlete trains their body.</div>
+        <div class="zone-meta">
+          <span class="zone-difficulty">BEGINNER → EXPERT</span>
+          <span class="zone-xp">+500 XP MAX</span>
+        </div>
+      </div>
+      <div class="zone-card" data-zone="code" onclick="enterZone('code')">
+        <span class="zone-icon">💻</span>
+        <div class="zone-name">CODE ISLAND</div>
+        <div class="zone-desc">Learn programming basics through real coding challenges. From variables to functions, build working programs as you level up.</div>
+        <div class="zone-meta">
+          <span class="zone-difficulty">ZERO EXPERIENCE OK</span>
+          <span class="zone-xp">+750 XP MAX</span>
+        </div>
+      </div>
+      <div class="zone-card" data-zone="space" onclick="enterZone('space')">
+        <span class="zone-icon">🌌</span>
+        <div class="zone-name">SPACE LAB</div>
+        <div class="zone-desc">Explore physics, chemistry, and space science through epic experiments. Launch rockets, bend light, and discover the universe.</div>
+        <div class="zone-meta">
+          <span class="zone-difficulty">ALL LEVELS</span>
+          <span class="zone-xp">+600 XP MAX</span>
+        </div>
+      </div>
+      <div class="zone-card" data-zone="finance" onclick="enterZone('finance')">
+        <span class="zone-icon">💰</span>
+        <div class="zone-name">FINANCE TOWN</div>
+        <div class="zone-desc">Run businesses, invest in stocks, and manage budgets. Learn real money skills that school forgot to teach you.</div>
+        <div class="zone-meta">
+          <span class="zone-difficulty">LIFE SKILLS</span>
+          <span class="zone-xp">+450 XP MAX</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LEADERBOARD + DAILY CHALLENGES -->
+  <section class="leaderboard-section">
+    <div class="lb-card">
+      <div class="lb-title">🏆 LEADERBOARD — THIS WEEK</div>
+      <div id="lb-list"></div>
+    </div>
+    <div>
+      <div class="lb-card" style="margin-bottom:25px;">
+        <div class="lb-title">⚡ DAILY CHALLENGES</div>
+        <div class="challenge-card" onclick="showPage('minigame');showToast('⚡','CHALLENGE STARTED','Complete for bonus +200 XP!')">
+          <div class="challenge-badge">NEW</div>
+          <div class="challenge-title">🧠 Logic Sprint — 5 Puzzles, 3 minutes</div>
+          <div class="challenge-meta">
+            <span>Brain City</span>
+            <span>⏱ 3 min</span>
+            <span class="challenge-reward">+200 XP + 🏅</span>
+          </div>
+        </div>
+        <div class="challenge-card" onclick="showPage('minigame');showToast('💻','CHALLENGE STARTED','Complete for bonus +300 XP!')">
+          <div class="challenge-badge">HOT</div>
+          <div class="challenge-title">💻 Fix the Bug — Code debugging mission</div>
+          <div class="challenge-meta">
+            <span>Code Island</span>
+            <span>⏱ 5 min</span>
+            <span class="challenge-reward">+300 XP + 🔧</span>
+          </div>
+        </div>
+        <div class="challenge-card">
+          <div class="challenge-title">🌌 Planet Builder — Space physics quiz</div>
+          <div class="challenge-meta">
+            <span>Space Lab</span>
+            <span>⏱ 4 min</span>
+            <span class="challenge-reward">+250 XP + 🚀</span>
+          </div>
+        </div>
+      </div>
+      <div class="lb-card">
+        <div class="lb-title">🎖 YOUR RANK</div>
+        <div style="text-align:center;padding:20px 0">
+          <div style="font-family:var(--font-game);font-size:3rem;color:var(--neon-cyan)">#247</div>
+          <div style="color:var(--text-muted);font-size:0.8rem;margin-top:8px">Top 5% globally 🔥</div>
+          <div style="margin-top:20px">
+            <button class="btn-primary" onclick="showPage('minigame')">CLIMB THE RANKS →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ===== GAME ZONE PAGE ===== -->
+<div id="gamezone" class="page">
+  <div class="zone-header">
+    <div class="zone-title-area">
+      <h1 id="zone-title" style="color:var(--neon-purple)">🧠 BRAIN CITY</h1>
+      <p id="zone-subtitle">Logic & Puzzle Challenges — Sharpen your mind</p>
+    </div>
+    <div class="player-hud">
+      <div class="hud-item">
+        <div class="hud-val" id="hud-xp">0</div>
+        <div class="hud-label">Total XP</div>
+      </div>
+      <div class="hud-item">
+        <div class="hud-val" id="hud-coins">💰 0</div>
+        <div class="hud-label">Coins</div>
+      </div>
+      <div class="hud-item">
+        <div class="hud-val" id="hud-streak">🔥 0</div>
+        <div class="hud-label">Streak</div>
+      </div>
+    </div>
+  </div>
+  <div class="zone-selector">
+    <button class="zone-tab active" onclick="switchZoneTab(this,'brain','🧠 BRAIN CITY','Logic & Puzzle Challenges')">🧠 BRAIN CITY</button>
+    <button class="zone-tab" onclick="switchZoneTab(this,'code','💻 CODE ISLAND','Programming Basics — Learn to Code')">💻 CODE ISLAND</button>
+    <button class="zone-tab" onclick="switchZoneTab(this,'space','🌌 SPACE LAB','Science & Physics Missions')">🌌 SPACE LAB</button>
+    <button class="zone-tab" onclick="switchZoneTab(this,'finance','💰 FINANCE TOWN','Money & Real-Life Skills')">💰 FINANCE TOWN</button>
+  </div>
+  <div class="game-area">
+    <div class="games-grid" id="games-grid"></div>
+  </div>
+</div>
+
+<!-- ===== MINI GAME PAGE ===== -->
+<div id="minigame" class="page">
+  <div style="padding:20px 80px 0;display:flex;justify-content:space-between;align-items:center;">
+    <button class="btn-outline" style="font-size:0.65rem;" onclick="showPage('gamezone')">← BACK TO ZONE</button>
+    <div style="font-family:var(--font-game);font-size:0.7rem;color:var(--text-muted);letter-spacing:3px">CODE ISLAND — MINI GAME</div>
+  </div>
+  <div style="display:flex;justify-content:center;padding:30px 20px 50px;">
+    <div class="game-container">
+      <div class="game-topbar">
+        <div class="game-info-title">💻 CODE QUEST</div>
+        <div class="game-score-row">
+          <div class="score-chip">❤️ <span id="lives">3</span></div>
+          <div class="score-chip">⚡ <span id="score">0</span> XP</div>
+          <div class="score-chip">💰 <span id="coins-game">0</span></div>
+          <div class="timer-ring">
+            <svg viewBox="0 0 60 60" width="60" height="60">
+              <circle class="bg" cx="30" cy="30" r="26"/>
+              <circle class="fg" id="timer-circle" cx="30" cy="30" r="26" stroke-dasharray="163" stroke-dashoffset="0"/>
+            </svg>
+            <div class="timer-num" id="timer-num">20</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- QUESTION VIEW -->
+      <div id="question-view">
+        <div class="question-area">
+          <div class="question-num" id="q-num">QUESTION 1 OF 7</div>
+          <div class="question-progress">
+            <div class="question-progress-fill" id="q-progress" style="width:14%"></div>
+          </div>
+          <div class="question-text" id="q-text"></div>
+          <div class="question-code" id="q-code" style="display:none"></div>
+          <div class="options-grid" id="options"></div>
+          <div class="feedback-box" id="feedback"></div>
+        </div>
+        <div class="game-nav-btns">
+          <div></div>
+          <button class="btn-primary" id="next-btn" style="display:none" onclick="nextQuestion()">NEXT →</button>
+        </div>
+      </div>
+
+      <!-- RESULT VIEW -->
+      <div class="result-screen" id="result-view">
+        <div class="result-icon" id="result-icon">🏆</div>
+        <div class="result-title" id="result-title">MISSION COMPLETE!</div>
+        <div class="result-subtitle" id="result-subtitle">Amazing performance, Cadet!</div>
+        <div class="result-stats">
+          <div class="result-stat">
+            <div class="val" id="r-correct" style="color:var(--neon-green)">0</div>
+            <div class="key">CORRECT</div>
+          </div>
+          <div class="result-stat">
+            <div class="val" id="r-wrong" style="color:var(--neon-pink)">0</div>
+            <div class="key">WRONG</div>
+          </div>
+          <div class="result-stat">
+            <div class="val" id="r-time" style="color:var(--neon-cyan)">0s</div>
+            <div class="key">AVG TIME</div>
+          </div>
+        </div>
+        <div class="xp-reward">
+          <div class="xp-num" id="r-xp">+0 XP</div>
+          <div class="xp-text">EARNED THIS ROUND</div>
+        </div>
+        <div class="badges-row" id="r-badges"></div>
+        <div style="display:flex;gap:15px;justify-content:center">
+          <button class="btn-outline" onclick="startGame()">PLAY AGAIN</button>
+          <button class="btn-primary" onclick="showPage('gamezone')">EXPLORE ZONES →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PROFILE PAGE ===== -->
+<div id="profile" class="page">
+  <div class="profile-layout">
+    <div class="profile-card">
+      <div class="avatar-wrapper">
+        <div class="avatar-main">🦸</div>
+        <div class="avatar-level">7</div>
+      </div>
+      <div class="profile-name">NEXUS_PLAYER</div>
+      <div class="profile-title">⚡ CODE CADET · RANK #247</div>
+      <div class="xp-progress-section">
+        <div class="xp-header">
+          <span>LEVEL 7</span>
+          <span>680 / 1000 XP</span>
+        </div>
+        <div class="xp-bar-track">
+          <div class="xp-bar-fill" style="width:68%"></div>
+        </div>
+        <div style="font-size:0.7rem;color:var(--text-muted);margin-top:6px;text-align:right">320 XP to Level 8</div>
+      </div>
+      <div class="profile-stats-mini">
+        <div class="mini-stat"><div class="v">1,240</div><div class="k">TOTAL XP</div></div>
+        <div class="mini-stat"><div class="v">💰 340</div><div class="k">COINS</div></div>
+        <div class="mini-stat"><div class="v">23</div><div class="k">MISSIONS</div></div>
+        <div class="mini-stat"><div class="v">🔥 5</div><div class="k">DAY STREAK</div></div>
+      </div>
+      <div class="badges-collection">
+        <h4>Badges Earned</h4>
+        <div class="badges-row-mini">
+          <div class="badge-mini" title="First Login">🌟</div>
+          <div class="badge-mini" title="Code Starter">💻</div>
+          <div class="badge-mini" title="Brain Master">🧠</div>
+          <div class="badge-mini" title="Speed Runner">⚡</div>
+          <div class="badge-mini locked" title="Locked">🚀</div>
+          <div class="badge-mini locked" title="Locked">🏆</div>
+          <div class="badge-mini locked" title="Locked">💎</div>
+          <div class="badge-mini locked" title="Locked">👑</div>
+        </div>
+      </div>
+      <button class="btn-outline" style="width:100%;margin-top:20px;font-size:0.65rem" onclick="showToast('🎨','AVATAR EDITOR','Customization coming soon!')">✏️ CUSTOMIZE AVATAR</button>
+    </div>
+
+    <div class="profile-main">
+      <div class="progress-section">
+        <div class="ps-title">📊 Zone Progress</div>
+        <div class="zone-progress-item">
+          <div class="zp-header"><span class="zp-name">🧠 Brain City</span><span class="zp-pct">72%</span></div>
+          <div class="zp-track"><div class="zp-fill" style="width:72%;background:linear-gradient(90deg,var(--neon-purple),var(--neon-pink))"></div></div>
+        </div>
+        <div class="zone-progress-item">
+          <div class="zp-header"><span class="zp-name">💻 Code Island</span><span class="zp-pct">45%</span></div>
+          <div class="zp-track"><div class="zp-fill" style="width:45%;background:linear-gradient(90deg,var(--neon-cyan),var(--neon-purple))"></div></div>
+        </div>
+        <div class="zone-progress-item">
+          <div class="zp-header"><span class="zp-name">🌌 Space Lab</span><span class="zp-pct">20%</span></div>
+          <div class="zp-track"><div class="zp-fill" style="width:20%;background:linear-gradient(90deg,var(--neon-orange),#ff0)"></div></div>
+        </div>
+        <div class="zone-progress-item">
+          <div class="zp-header"><span class="zp-name">💰 Finance Town</span><span class="zp-pct">10%</span></div>
+          <div class="zp-track"><div class="zp-fill" style="width:10%;background:linear-gradient(90deg,var(--neon-green),var(--neon-cyan))"></div></div>
+        </div>
+      </div>
+
+      <div class="progress-section">
+        <div class="ps-title">📜 Recent Activity</div>
+        <div id="activity-log"></div>
+      </div>
+
+      <div class="progress-section">
+        <div class="ps-title">🏅 Achievement Showcase</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:15px">
+          <div style="background:rgba(0,245,255,0.08);border:1px solid rgba(0,245,255,0.3);border-radius:12px;padding:20px;text-align:center">
+            <div style="font-size:2.5rem;margin-bottom:8px">🌟</div>
+            <div style="font-family:var(--font-game);font-size:0.7rem;color:var(--neon-cyan);letter-spacing:1px">FIRST BLOOD</div>
+            <div style="font-size:0.7rem;color:var(--text-muted);margin-top:4px">Complete first mission</div>
+          </div>
+          <div style="background:rgba(191,0,255,0.08);border:1px solid rgba(191,0,255,0.3);border-radius:12px;padding:20px;text-align:center">
+            <div style="font-size:2.5rem;margin-bottom:8px">⚡</div>
+            <div style="font-family:var(--font-game);font-size:0.7rem;color:var(--neon-purple);letter-spacing:1px">SPEED DEMON</div>
+            <div style="font-size:0.7rem;color:var(--text-muted);margin-top:4px">Answer in under 3s</div>
+          </div>
+          <div style="background:rgba(57,255,20,0.08);border:1px solid rgba(57,255,20,0.3);border-radius:12px;padding:20px;text-align:center;opacity:0.4">
+            <div style="font-size:2.5rem;margin-bottom:8px">🔒</div>
+            <div style="font-family:var(--font-game);font-size:0.7rem;color:var(--neon-green);letter-spacing:1px">???</div>
+            <div style="font-size:0.7rem;color:var(--text-muted);margin-top:4px">Keep playing to unlock</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- AUTH MODAL -->
+<div class="modal-overlay" id="auth-modal">
+  <div class="auth-modal">
+    <button class="modal-close" onclick="closeAuth()">✕</button>
+    <div class="auth-title">⚡ NEXUS LEARN</div>
+    <div class="auth-subtitle">Join 50,000+ players leveling up their brain</div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login" onclick="switchTab('login')">LOGIN</button>
+      <button class="auth-tab" id="tab-signup" onclick="switchTab('signup')">SIGN UP</button>
+    </div>
+    <div id="login-form">
+      <div class="form-group">
+        <label>Username or Email</label>
+        <input type="text" placeholder="Enter your username...">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" placeholder="••••••••">
+      </div>
+      <button class="btn-primary auth-submit" onclick="doLogin()">ENTER WORLD →</button>
+    </div>
+    <div id="signup-form" style="display:none">
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" placeholder="Choose a cool username...">
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" placeholder="your@email.com">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" placeholder="Min 8 characters...">
+      </div>
+      <div class="form-group">
+        <label>Choose Avatar</label>
+        <div class="avatar-picker">
+          <div class="av-opt selected" onclick="selectAv(this)">🦸</div>
+          <div class="av-opt" onclick="selectAv(this)">🧙</div>
+          <div class="av-opt" onclick="selectAv(this)">🤖</div>
+          <div class="av-opt" onclick="selectAv(this)">👾</div>
+          <div class="av-opt" onclick="selectAv(this)">🦊</div>
+          <div class="av-opt" onclick="selectAv(this)">🐉</div>
+        </div>
+      </div>
+      <button class="btn-primary auth-submit" onclick="doSignup()">CREATE ACCOUNT →</button>
+    </div>
+  </div>
+</div>
+
+<!-- AI CHATBOT -->
+<button class="chatbot-btn" onclick="toggleChat()" title="AI Tutor">🤖</button>
+<div class="chatbot-panel" id="chat-panel">
+  <div class="chat-header">
+    <div class="chat-avatar">🤖</div>
+    <div>
+      <div class="chat-ai-name">NEXUS AI</div>
+      <div class="chat-status">● Online — Ready to help</div>
+    </div>
+  </div>
+  <div class="chat-msgs" id="chat-msgs"></div>
+  <div class="chat-input-row">
+    <input class="chat-input" id="chat-input" placeholder="Ask me anything..." onkeydown="if(event.key==='Enter')sendChat()">
+    <button class="chat-send" onclick="sendChat()">➤</button>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  NEXUS LEARN — MAIN SCRIPT
+// ============================================================
+
+// STATE
+const STATE = {
+  xp: 0, coins: 0, streak: 5,
+  currentZone: 'brain',
+  gameScore: 0, gameCoins: 0, lives: 3,
+  currentQ: 0, correct: 0, wrong: 0,
+  timer: 20, timerInterval: null,
+  questionStartTime: 0,
+  totalTime: 0,
+};
+
+// ============================================================
+// LOADER
+setTimeout(() => {
+  document.getElementById('loader').classList.add('hide');
+  initBgCanvas();
+  initHeroCanvas();
+  buildLeaderboard();
+  buildActivityLog();
+  buildGamesGrid();
+  showToast('🚀','WELCOME BACK','Ready to level up today?');
+}, 2200);
+
+// ============================================================
+// CURSOR
+const cursor = document.getElementById('cursor');
+const cursorDot = document.getElementById('cursor-dot');
+document.addEventListener('mousemove', e => {
+  cursor.style.left = e.clientX + 'px';
+  cursor.style.top = e.clientY + 'px';
+  cursorDot.style.left = e.clientX + 'px';
+  cursorDot.style.top = e.clientY + 'px';
+});
+document.addEventListener('mousedown', () => cursor.style.transform = 'translate(-50%,-50%) scale(0.8)');
+document.addEventListener('mouseup', () => cursor.style.transform = 'translate(-50%,-50%) scale(1)');
+
+// ============================================================
+// PARTICLES
+function createParticles() {
+  const colors = ['#00f5ff','#bf00ff','#39ff14','#ff6b00'];
+  for (let i = 0; i < 20; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const size = Math.random() * 4 + 1;
+    p.style.cssText = `
+      width:${size}px;height:${size}px;
+      left:${Math.random()*100}%;
+      background:${colors[Math.floor(Math.random()*colors.length)]};
+      animation-duration:${Math.random()*20+10}s;
+      animation-delay:-${Math.random()*20}s;
+      opacity:0.4;
+    `;
+    document.body.appendChild(p);
+  }
+}
+createParticles();
+
+// ============================================================
+// BG CANVAS (Three.js starfield)
+function initBgCanvas() {
+  const canvas = document.getElementById('bg-canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+  camera.position.z = 5;
+
+  // Stars
+  const starGeo = new THREE.BufferGeometry();
+  const starCount = 2000;
+  const positions = new Float32Array(starCount * 3);
+  for (let i = 0; i < starCount * 3; i++) positions[i] = (Math.random() - 0.5) * 200;
+  starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const starMat = new THREE.PointsMaterial({ color: 0x88aaff, size: 0.15, transparent: true, opacity: 0.7 });
+  const stars = new THREE.Points(starGeo, starMat);
+  scene.add(stars);
+
+  // Grid plane
+  const gridHelper = new THREE.GridHelper(100, 40, 0x00f5ff, 0x001530);
+  gridHelper.position.y = -5;
+  gridHelper.material.opacity = 0.3;
+  gridHelper.material.transparent = true;
+  scene.add(gridHelper);
+
+  // Floating orbs
+  const orbs = [];
+  const orbColors = [0x00f5ff, 0xbf00ff, 0x39ff14, 0xff6b00];
+  for (let i = 0; i < 6; i++) {
+    const geo = new THREE.SphereGeometry(0.2 + Math.random() * 0.3, 16, 16);
+    const mat = new THREE.MeshBasicMaterial({ color: orbColors[i % 4], wireframe: true, transparent: true, opacity: 0.3 });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set((Math.random()-0.5)*20, (Math.random()-0.5)*10, (Math.random()-0.5)*10);
+    orbs.push({ mesh, speed: 0.005 + Math.random()*0.01, offset: Math.random()*Math.PI*2 });
+    scene.add(mesh);
+  }
+
+  let t = 0;
+  function animate() {
+    requestAnimationFrame(animate);
+    t += 0.005;
+    stars.rotation.y += 0.0003;
+    gridHelper.position.z = (t * 0.5) % 5;
+    orbs.forEach(o => {
+      o.mesh.rotation.y += o.speed;
+      o.mesh.position.y += Math.sin(t + o.offset) * 0.003;
+    });
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  window.addEventListener('resize', () => {
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+  });
+}
+
+// ============================================================
+// HERO 3D CANVAS
+function initHeroCanvas() {
+  const canvas = document.getElementById('hero-canvas');
+  if (!canvas) return;
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+  renderer.setSize(550, 550);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 100);
+  camera.position.set(0, 0, 6);
+
+  // Lighting
+  const ambientLight = new THREE.AmbientLight(0x002255, 2);
+  scene.add(ambientLight);
+  const pointLight1 = new THREE.PointLight(0x00f5ff, 3, 20);
+  pointLight1.position.set(3, 3, 3);
+  scene.add(pointLight1);
+  const pointLight2 = new THREE.PointLight(0xbf00ff, 2, 20);
+  pointLight2.position.set(-3, -2, 2);
+  scene.add(pointLight2);
+
+  // Planet / avatar sphere
+  const planetGeo = new THREE.SphereGeometry(1.5, 32, 32);
+  const planetMat = new THREE.MeshPhongMaterial({
+    color: 0x030a2e,
+    emissive: 0x001040,
+    wireframe: false,
+    shininess: 100,
+  });
+  const planet = new THREE.Mesh(planetGeo, planetMat);
+  scene.add(planet);
+
+  // Wireframe overlay
+  const wireMat = new THREE.MeshBasicMaterial({ color: 0x00f5ff, wireframe: true, transparent: true, opacity: 0.15 });
+  const wire = new THREE.Mesh(new THREE.SphereGeometry(1.52, 20, 20), wireMat);
+  scene.add(wire);
+
+  // Rings
+  for (let i = 0; i < 3; i++) {
+    const ringGeo = new THREE.TorusGeometry(2.0 + i * 0.5, 0.02, 8, 80);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: [0x00f5ff, 0xbf00ff, 0x39ff14][i],
+      transparent: true,
+      opacity: 0.5 - i * 0.1
+    });
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.rotation.x = Math.PI / 2 + (i - 1) * 0.3;
+    ring.rotation.z = i * 0.5;
+    scene.add(ring);
+  }
+
+  // Floating cubes
+  const cubes = [];
+  const cubeColors = [0x00f5ff, 0xbf00ff, 0x39ff14, 0xff6b00, 0xff006e];
+  for (let i = 0; i < 8; i++) {
+    const geo = new THREE.BoxGeometry(0.2, 0.2, 0.2);
+    const mat = new THREE.MeshBasicMaterial({ color: cubeColors[i % 5], wireframe: true });
+    const cube = new THREE.Mesh(geo, mat);
+    const angle = (i / 8) * Math.PI * 2;
+    const radius = 2.5 + Math.random() * 0.5;
+    cube.position.set(Math.cos(angle) * radius, (Math.random() - 0.5) * 3, Math.sin(angle) * radius);
+    cubes.push({ mesh: cube, angle, radius, speed: 0.01 + Math.random() * 0.02, yOff: Math.random() * Math.PI * 2 });
+    scene.add(cube);
+  }
+
+  // DNA helix dots
+  const dotGeo = new THREE.SphereGeometry(0.04, 8, 8);
+  for (let i = 0; i < 60; i++) {
+    const t2 = i / 60;
+    const angle = t2 * Math.PI * 6;
+    const y = (t2 - 0.5) * 6;
+    const x = Math.cos(angle) * (1.8 + t2 * 0.3);
+    const z = Math.sin(angle) * (1.8 + t2 * 0.3);
+    const dotMat = new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0x00f5ff : 0xbf00ff, transparent: true, opacity: 0.8 });
+    const dot = new THREE.Mesh(dotGeo, dotMat);
+    dot.position.set(x, y, z);
+    scene.add(dot);
+  }
+
+  let time = 0;
+  function animate() {
+    requestAnimationFrame(animate);
+    time += 0.01;
+    planet.rotation.y += 0.005;
+    wire.rotation.y -= 0.003;
+    wire.rotation.x += 0.002;
+    scene.children.forEach(child => {
+      if (child.geometry && child.geometry.type === 'TorusGeometry') {
+        child.rotation.y += 0.003;
+      }
+    });
+    cubes.forEach(c => {
+      c.angle += c.speed * 0.5;
+      c.mesh.position.x = Math.cos(c.angle) * c.radius;
+      c.mesh.position.z = Math.sin(c.angle) * c.radius;
+      c.mesh.position.y += Math.sin(time + c.yOff) * 0.01;
+      c.mesh.rotation.x += 0.02;
+      c.mesh.rotation.y += 0.015;
+    });
+    renderer.render(scene, camera);
+  }
+  animate();
+}
+
+// ============================================================
+// PAGE NAV
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(name).classList.add('active');
+  window.scrollTo(0, 0);
+  if (name === 'minigame') startGame();
+}
+
+// ============================================================
+// LEADERBOARD
+const lbData = [
+  { rank:1, avatar:'🦸', name:'PHANTOM_X', zone:'Code Island', xp:'12,450' },
+  { rank:2, avatar:'🤖', name:'CYBER_KID', zone:'Brain City', xp:'11,820' },
+  { rank:3, avatar:'🧙', name:'WIZARD99', zone:'Space Lab', xp:'10,300' },
+  { rank:4, avatar:'🐉', name:'DRAGON_Z', zone:'Finance Town', xp:'9,800' },
+  { rank:5, avatar:'👾', name:'PIXEL_BEAST', zone:'Code Island', xp:'9,250' },
+];
+function buildLeaderboard() {
+  const list = document.getElementById('lb-list');
+  list.innerHTML = lbData.map(p => `
+    <div class="lb-entry ${p.rank===1?'top1':''}">
+      <div class="lb-rank">${p.rank===1?'🥇':p.rank===2?'🥈':p.rank===3?'🥉':'#'+p.rank}</div>
+      <div class="lb-avatar">${p.avatar}</div>
+      <div class="lb-info">
+        <div class="lb-name">${p.name}</div>
+        <div class="lb-zone">${p.zone}</div>
+      </div>
+      <div class="lb-xp">${p.xp} XP</div>
+    </div>
+  `).join('');
+}
+
+// ============================================================
+// ACTIVITY LOG
+const activities = [
+  { icon:'💻', title:'Completed "Variables & Types" mission', time:'2 hours ago', xp:'+150 XP' },
+  { icon:'🧠', title:'Brain City — Level 3 Unlocked!', time:'5 hours ago', xp:'+200 XP' },
+  { icon:'🏅', title:'Badge Earned: "Code Starter"', time:'Yesterday', xp:'+50 XP' },
+  { icon:'⚡', title:'Daily Challenge Completed', time:'2 days ago', xp:'+200 XP' },
+  { icon:'🌌', title:'Space Lab — First Mission', time:'3 days ago', xp:'+100 XP' },
+];
+function buildActivityLog() {
+  const log = document.getElementById('activity-log');
+  if (!log) return;
+  log.innerHTML = activities.map(a => `
+    <div class="activity-item">
+      <div class="activity-icon">${a.icon}</div>
+      <div class="activity-info">
+        <div class="activity-title">${a.title}</div>
+        <div class="activity-time">${a.time}</div>
+      </div>
+      <div class="activity-xp">${a.xp}</div>
+    </div>
+  `).join('');
+}
+
+// ============================================================
+// ZONE DATA
+const zoneGames = {
+  brain: [
+    { id:'b1', icon:'🎯', title:'LOGIC RUSH', desc:'Pattern sequences, fast decision making. Can you spot the next in sequence?', tags:['Logic','Patterns','Speed'], locked:false, xp:'+120 XP' },
+    { id:'b2', icon:'🔢', title:'MATH BLITZ', desc:'Solve arithmetic challenges against the clock. Every second counts!', tags:['Math','Speed'], locked:false, xp:'+100 XP' },
+    { id:'b3', icon:'🗺️', title:'MAZE MASTER', desc:'Navigate complex mazes by making logical decisions at each junction.', tags:['Navigation','Logic'], locked:true, xp:'+200 XP' },
+  ],
+  code: [
+    { id:'c1', icon:'💡', title:'CODE QUEST', desc:'Quiz your way through programming concepts from variables to loops.', tags:['Python','Basics'], locked:false, xp:'+150 XP' },
+    { id:'c2', icon:'🐛', title:'BUG HUNT', desc:'Find and fix bugs in broken code. Debug like a pro developer!', tags:['Debugging','Logic'], locked:false, xp:'+180 XP' },
+    { id:'c3', icon:'🏗️', title:'BUILD IT', desc:'Drag & drop code blocks to build working programs step by step.', tags:['Blocks','Build'], locked:true, xp:'+250 XP' },
+  ],
+  space: [
+    { id:'s1', icon:'🚀', title:'ORBIT CALC', desc:'Calculate trajectories, orbital periods, and escape velocities!', tags:['Physics','Math'], locked:false, xp:'+130 XP' },
+    { id:'s2', icon:'⚗️', title:'ELEMENTS', desc:'Build molecules, identify elements, and master the periodic table.', tags:['Chemistry','Science'], locked:false, xp:'+110 XP' },
+    { id:'s3', icon:'🌍', title:'PLANET FORGE', desc:'Design planets and predict their properties using real science.', tags:['Astronomy','Design'], locked:true, xp:'+220 XP' },
+  ],
+  finance: [
+    { id:'f1', icon:'📈', title:'STOCK WARS', desc:'Buy and sell virtual stocks. Learn market trends and investing basics.', tags:['Investing','Strategy'], locked:false, xp:'+140 XP' },
+    { id:'f2', icon:'🏪', title:'STORE MANAGER', desc:'Run your own virtual store. Manage costs, pricing, and profits!', tags:['Business','Math'], locked:false, xp:'+160 XP' },
+    { id:'f3', icon:'💳', title:'BUDGET BOSS', desc:'Manage monthly budgets, savings, and taxes in real-life simulations.', tags:['Budgeting','Life Skills'], locked:true, xp:'+200 XP' },
+  ],
+};
+
+function buildGamesGrid(zone = 'code') {
+  const grid = document.getElementById('games-grid');
+  if (!grid) return;
+  const games = zoneGames[zone] || zoneGames.code;
+  grid.innerHTML = games.map(g => `
+    <div class="game-card" onclick="${g.locked ? `showToast('🔒','LOCKED','Complete more missions to unlock!')` : `showPage('minigame')`}">
+      <div class="game-thumb">${g.icon}</div>
+      <div class="game-title">${g.title}</div>
+      <div class="game-desc">${g.desc}</div>
+      <div class="game-tags">
+        ${g.tags.map(t => `<span class="game-tag">${t}</span>`).join('')}
+        <span class="game-tag" style="background:rgba(57,255,20,0.1);border-color:rgba(57,255,20,0.3);color:var(--neon-green)">${g.xp}</span>
+      </div>
+      ${g.locked ? `<div class="game-locked"><span>🔒</span><p>LOCKED</p></div>` : ''}
+    </div>
+  `).join('');
+}
+
+function enterZone(zone) {
+  STATE.currentZone = zone;
+  const titles = { brain:'🧠 BRAIN CITY', code:'💻 CODE ISLAND', space:'🌌 SPACE LAB', finance:'💰 FINANCE TOWN' };
+  const subs = { brain:'Logic & Puzzle Challenges', code:'Programming Basics — Learn to Code', space:'Science & Physics Missions', finance:'Money & Real-Life Skills' };
+  document.getElementById('zone-title').textContent = titles[zone];
+  document.getElementById('zone-subtitle').textContent = subs[zone];
+  buildGamesGrid(zone);
+  showPage('gamezone');
+  // Sync tabs
+  document.querySelectorAll('.zone-tab').forEach(t => { t.classList.remove('active'); if(t.textContent.includes(titles[zone].split(' ')[1])) t.classList.add('active'); });
+}
+
+function switchZoneTab(el, zone, title, subtitle) {
+  document.querySelectorAll('.zone-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('zone-title').textContent = title;
+  document.getElementById('zone-subtitle').textContent = subtitle;
+  STATE.currentZone = zone;
+  buildGamesGrid(zone);
+}
+
+// ============================================================
+// MINI GAME — CODE QUEST
+const questions = [
+  {
+    text: "What will this code output?",
+    code: `x = 5\ny = 3\nprint(x + y)`,
+    options: ['8', '53', 'Error', '15'],
+    correct: 0,
+    explanation: "x + y performs numeric addition. 5 + 3 = 8. If it were strings, '5' + '3' would give '53', but here they're integers."
+  },
+  {
+    text: "Which data type is this value: True",
+    options: ['String', 'Integer', 'Boolean', 'Float'],
+    correct: 2,
+    explanation: "True and False are Boolean values in Python. Booleans represent two states: true or false, and are used in conditional logic."
+  },
+  {
+    text: "What does this loop print?",
+    code: `for i in range(3):\n    print(i)`,
+    options: ['1 2 3', '0 1 2', '0 1 2 3', '1 2'],
+    correct: 1,
+    explanation: "range(3) generates numbers 0, 1, 2 (not including 3). Python's range() starts at 0 by default and excludes the end value."
+  },
+  {
+    text: "What is a variable in programming?",
+    options: ['A math formula', 'A storage container for data', 'A type of loop', 'A function'],
+    correct: 1,
+    explanation: "A variable is a named storage location that holds data. You can think of it like a labeled box — you put data in, and refer to it by name later."
+  },
+  {
+    text: "What symbol is used for comments in Python?",
+    options: ['//', '/* */', '#', '--'],
+    correct: 2,
+    explanation: "In Python, the # symbol starts a comment. Everything after # on that line is ignored by the interpreter. Comments help document your code."
+  },
+  {
+    text: "What will this function return?",
+    code: `def add(a, b):\n    return a + b\n\nresult = add(4, 6)\nprint(result)`,
+    options: ['46', '10', 'None', 'Error'],
+    correct: 1,
+    explanation: "The add() function takes two parameters and returns their sum. add(4, 6) returns 4 + 6 = 10, which is then printed."
+  },
+  {
+    text: "Which of these is a valid list in Python?",
+    options: ['(1, 2, 3)', '{1, 2, 3}', '[1, 2, 3]', '<1, 2, 3>'],
+    correct: 2,
+    explanation: "Lists in Python use square brackets []. Tuples use (), Sets use {}, and <> is not valid Python syntax. Lists are ordered and mutable."
+  }
+];
+
+let currentTimer = null;
+
+function startGame() {
+  STATE.currentQ = 0;
+  STATE.correct = 0;
+  STATE.wrong = 0;
+  STATE.gameScore = 0;
+  STATE.gameCoins = 0;
+  STATE.lives = 3;
+  STATE.totalTime = 0;
+
+  updateGameUI();
+  document.getElementById('question-view').style.display = 'block';
+  document.getElementById('result-view').style.display = 'none';
+  loadQuestion();
+}
+
+function loadQuestion() {
+  const q = questions[STATE.currentQ];
+  const total = questions.length;
+
+  document.getElementById('q-num').textContent = `QUESTION ${STATE.currentQ + 1} OF ${total}`;
+  document.getElementById('q-progress').style.width = `${((STATE.currentQ + 1) / total) * 100}%`;
+  document.getElementById('q-text').textContent = q.text;
+
+  const codeEl = document.getElementById('q-code');
+  if (q.code) { codeEl.style.display = 'block'; codeEl.textContent = q.code; }
+  else { codeEl.style.display = 'none'; }
+
+  const labels = ['A', 'B', 'C', 'D'];
+  const opts = document.getElementById('options');
+  opts.innerHTML = q.options.map((o, i) => `
+    <button class="option-btn" data-label="${labels[i]}" onclick="answerQ(${i})">${o}</button>
+  `).join('');
+
+  document.getElementById('feedback').style.display = 'none';
+  document.getElementById('next-btn').style.display = 'none';
+
+  // Start timer
+  startTimer(20);
+  STATE.questionStartTime = Date.now();
+}
+
+function startTimer(seconds) {
+  clearInterval(currentTimer);
+  STATE.timer = seconds;
+  updateTimerUI();
+  currentTimer = setInterval(() => {
+    STATE.timer--;
+    updateTimerUI();
+    if (STATE.timer <= 0) {
+      clearInterval(currentTimer);
+      autoFail();
+    }
+  }, 1000);
+}
+
+function updateTimerUI() {
+  document.getElementById('timer-num').textContent = STATE.timer;
+  const circle = document.getElementById('timer-circle');
+  const max = 163;
+  const offset = max - (STATE.timer / 20) * max;
+  circle.style.strokeDashoffset = offset;
+  circle.style.stroke = STATE.timer <= 5 ? '#ff006e' : STATE.timer <= 10 ? '#ff6b00' : '#00f5ff';
+  document.getElementById('timer-num').style.color = STATE.timer <= 5 ? '#ff006e' : STATE.timer <= 10 ? '#ff6b00' : '#00f5ff';
+}
+
+function autoFail() {
+  STATE.lives--;
+  STATE.wrong++;
+  STATE.totalTime += 20;
+  updateGameUI();
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback-box wrong-fb';
+  fb.style.display = 'block';
+  fb.innerHTML = `<h4 style="color:var(--neon-pink)">⏰ TIME'S UP!</h4><p>${questions[STATE.currentQ].explanation}</p>`;
+  document.querySelectorAll('.option-btn').forEach((b, i) => {
+    b.disabled = true;
+    if (i === questions[STATE.currentQ].correct) b.classList.add('correct');
+  });
+  document.getElementById('next-btn').style.display = 'block';
+  if (STATE.lives <= 0) { setTimeout(() => showResult(), 1500); }
+}
+
+function answerQ(idx) {
+  clearInterval(currentTimer);
+  const elapsed = (Date.now() - STATE.questionStartTime) / 1000;
+  STATE.totalTime += elapsed;
+
+  const q = questions[STATE.currentQ];
+  const btns = document.querySelectorAll('.option-btn');
+  btns.forEach(b => b.disabled = true);
+  btns[idx].classList.add(idx === q.correct ? 'correct' : 'wrong');
+  if (idx !== q.correct) btns[q.correct].classList.add('correct');
+
+  const fb = document.getElementById('feedback');
+  if (idx === q.correct) {
+    STATE.correct++;
+    const xpEarned = Math.max(50, Math.round(100 - elapsed * 3));
+    const coinsEarned = Math.round(xpEarned / 10);
+    STATE.gameScore += xpEarned;
+    STATE.gameCoins += coinsEarned;
+    STATE.xp += xpEarned;
+    STATE.coins += coinsEarned;
+    fb.className = 'feedback-box';
+    fb.style.display = 'block';
+    fb.innerHTML = `<h4 style="color:var(--neon-green)">✅ CORRECT! +${xpEarned} XP +${coinsEarned} 💰</h4><p>${q.explanation}</p>`;
+  } else {
+    STATE.wrong++;
+    STATE.lives--;
+    fb.className = 'feedback-box wrong-fb';
+    fb.style.display = 'block';
+    fb.innerHTML = `<h4 style="color:var(--neon-pink)">❌ WRONG!</h4><p>${q.explanation}</p>`;
+  }
+
+  updateGameUI();
+  document.getElementById('next-btn').style.display = 'block';
+
+  if (STATE.lives <= 0) {
+    setTimeout(() => showResult(), 1500);
+  }
+}
+
+function nextQuestion() {
+  STATE.currentQ++;
+  if (STATE.currentQ >= questions.length) {
+    showResult();
+  } else {
+    loadQuestion();
+  }
+}
+
+function showResult() {
+  clearInterval(currentTimer);
+  document.getElementById('question-view').style.display = 'none';
+  const rv = document.getElementById('result-view');
+  rv.style.display = 'block';
+
+  const pct = Math.round((STATE.correct / questions.length) * 100);
+  document.getElementById('result-icon').textContent = pct >= 80 ? '🏆' : pct >= 50 ? '⭐' : '💪';
+  document.getElementById('result-title').textContent = pct >= 80 ? 'MISSION COMPLETE!' : pct >= 50 ? 'WELL DONE!' : 'KEEP TRAINING!';
+  document.getElementById('result-subtitle').textContent = pct >= 80 ? 'Outstanding performance, Cadet!' : pct >= 50 ? 'Good effort! Review the explanations.' : 'Practice makes perfect — try again!';
+  document.getElementById('r-correct').textContent = STATE.correct;
+  document.getElementById('r-wrong').textContent = STATE.wrong;
+  document.getElementById('r-time').textContent = Math.round(STATE.totalTime / questions.length) + 's';
+  document.getElementById('r-xp').textContent = `+${STATE.gameScore} XP`;
+
+  const badgesEarned = [];
+  if (STATE.correct === questions.length) badgesEarned.push('💎','🌟');
+  else if (pct >= 80) badgesEarned.push('🌟');
+  if (STATE.totalTime / questions.length < 8) badgesEarned.push('⚡');
+  badgesEarned.push('📚');
+  document.getElementById('r-badges').innerHTML = badgesEarned.map(b => `<div class="badge-item">${b}</div>`).join('');
+
+  updateNavXP();
+  showToast('⚡', 'XP EARNED', `+${STATE.gameScore} XP added to your profile!`);
+}
+
+function updateGameUI() {
+  document.getElementById('lives').textContent = STATE.lives;
+  document.getElementById('score').textContent = STATE.gameScore;
+  document.getElementById('coins-game').textContent = STATE.gameCoins;
+}
+
+function updateNavXP() {
+  document.getElementById('nav-xp').textContent = STATE.xp;
+  const hudXP = document.getElementById('hud-xp');
+  if (hudXP) hudXP.textContent = STATE.xp;
+  const hudCoins = document.getElementById('hud-coins');
+  if (hudCoins) hudCoins.textContent = '💰 ' + STATE.coins;
+}
+
+// ============================================================
+// AUTH
+function openAuth(tab) {
+  document.getElementById('auth-modal').classList.add('show');
+  switchTab(tab);
+}
+function closeAuth() {
+  document.getElementById('auth-modal').classList.remove('show');
+}
+function switchTab(tab) {
+  document.getElementById('login-form').style.display = tab === 'login' ? 'block' : 'none';
+  document.getElementById('signup-form').style.display = tab === 'signup' ? 'block' : 'none';
+  document.getElementById('tab-login').classList.toggle('active', tab === 'login');
+  document.getElementById('tab-signup').classList.toggle('active', tab === 'signup');
+}
+function doLogin() {
+  closeAuth();
+  showToast('🎮', 'WELCOME BACK!', 'Loading your world...');
+  setTimeout(() => showPage('gamezone'), 800);
+}
+function doSignup() {
+  closeAuth();
+  showToast('🚀', 'ACCOUNT CREATED!', 'Welcome to Nexus Learn!');
+  setTimeout(() => showPage('gamezone'), 800);
+}
+function selectAv(el) {
+  document.querySelectorAll('.av-opt').forEach(a => a.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+// ============================================================
+// CHATBOT
+function toggleChat() {
+  const panel = document.getElementById('chat-panel');
+  panel.classList.toggle('show');
+  if (panel.classList.contains('show') && document.getElementById('chat-msgs').children.length === 0) {
+    addChatMsg('ai', "Hey! I'm NEXUS AI, your personal tutor 🤖 Ask me anything about the lessons, concepts, or how to solve a problem!");
+  }
+}
+function addChatMsg(role, text) {
+  const msgs = document.getElementById('chat-msgs');
+  const div = document.createElement('div');
+  div.className = `chat-msg ${role}`;
+  div.innerHTML = `<div class="chat-bubble">${text}</div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+const aiResponses = [
+  "Great question! In Python, variables store data values. For example: `name = 'Alex'` stores the string 'Alex'. 🧠",
+  "Loops let you repeat code! A `for` loop runs a set number of times, while a `while` loop runs until a condition is false. ⚡",
+  "Boolean values are just True or False. They're super useful in if statements: `if score > 100: print('High score!')` 🎯",
+  "Functions are reusable blocks of code. Define with `def`, call by name. They make code cleaner and easier to understand! 💡",
+  "I'm here to help! Try completing the Code Quest mission to practice these concepts in a fun way! 🚀",
+  "That's a tough one! Think about it step by step. Break the problem into smaller pieces — that's how real programmers think! 🧩",
+];
+let aiIdx = 0;
+function sendChat() {
+  const input = document.getElementById('chat-input');
+  const msg = input.value.trim();
+  if (!msg) return;
+  addChatMsg('user', msg);
+  input.value = '';
+  setTimeout(() => {
+    addChatMsg('ai', aiResponses[aiIdx % aiResponses.length]);
+    aiIdx++;
+  }, 800);
+}
+
+// ============================================================
+// TOAST
+function showToast(icon, title, body) {
+  const container = document.getElementById('toasts');
+  const toast = document.createElement('div');
+  toast.className = 'toast';
+  toast.innerHTML = `<div class="toast-icon">${icon}</div><div class="toast-msg"><div class="toast-title">${title}</div><div class="toast-body">${body}</div></div>`;
+  container.appendChild(toast);
+  setTimeout(() => { toast.style.animation = 'toast-in 0.4s ease reverse forwards'; setTimeout(() => toast.remove(), 400); }, 3500);
+}
+
+// ============================================================
+// INIT
+document.addEventListener('DOMContentLoaded', () => {
+  // Nav XP init
+  updateNavXP();
+});
+</script>
+</body>
+</html>
